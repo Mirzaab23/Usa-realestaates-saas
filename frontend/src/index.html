@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Dashboard - Smarty API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+        }
+
+        #addressInput {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        #searchBtn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #searchBtn:hover {
+            background: #f8f9fa;
+            transform: translateY(-1px);
+        }
+
+        #searchBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .address-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .address-header h2 {
+            color: #333;
+            font-size: 1.5rem;
+            word-break: break-word;
+        }
+
+        .data-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            color: #667eea;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            display: inline-block;
+        }
+
+        .section8-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .rent-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .rent-type {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+
+        .rent-amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .property-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+        }
+
+        .property-table th {
+            background: #f8f9fa;
+            color: #495057;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .property-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .property-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .error-badge {
+            display: inline-block;
+            background: #ff4757;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .warning-badge {
+            display: inline-block;
+            background: #ffa502;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-container {
+            background: #ffeaea;
+            border-left: 4px solid #ff4757;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .warning-container {
+            background: #fff4e6;
+            border-left: 4px solid #ffa502;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .error-container h3,
+        .warning-container h3 {
+            color: #ff4757;
+            margin-bottom: 10px;
+        }
+
+        .warning-container h3 {
+            color: #ffa502;
+        }
+
+        .error-list,
+        .warning-list {
+            list-style: none;
+        }
+
+        .error-list li,
+        .warning-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 71, 87, 0.1);
+        }
+
+        .warning-list li {
+            border-bottom-color: rgba(255, 165, 2, 0.1);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #e9ecef;
+            margin-top: 30px;
+        }
+
+        .api-note {
+            font-style: italic;
+            color: #6c757d;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 5px;
+            }
+            
+            header {
+                padding: 20px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .search-box {
+                flex-direction: column;
+            }
+            
+            #searchBtn {
+                width: 100%;
+            }
+            
+            .section8-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Property Dashboard</h1>
+            <div class="subtitle">Using Smarty Property API Only (GEO API Skipped)</div>
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="addressInput" 
+                    placeholder="Enter address (e.g., 205 N Sherman Ave, Manderson, WY 82432)"
+                    value="205 N Sherman Ave, Manderson, WY 82432"
+                >
+                <button id="searchBtn">Search Property</button>
+            </div>
+        </header>
+
+        <div class="content">
+            <div id="addressHeader" class="address-header" style="display: none;">
+                <h2 id="currentAddress"></h2>
+            </div>
+
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Fetching property data from Smarty API...</p>
+            </div>
+
+            <div id="errorContainer" class="error-container" style="display: none;">
+                <h3>Errors</h3>
+                <ul id="errorList" class="error-list"></ul>
+            </div>
+
+            <div id="warningContainer" class="warning-container" style="display: none;">
+                <h3>Warnings</h3>
+                <ul id="warningList" class="warning-list"></ul>
+            </div>
+
+            <div id="propertyData" style="display: none;">
+                <div class="data-section">
+                    <h3 class="section-title">Section 8 Rental Estimates</h3>
+                    <div class="section8-grid" id="section8Grid"></div>
+                    <div id="section8Source" class="api-note"></div>
+                </div>
+
+                <div class="data-section">
+                    <h3 class="section-title">Property Information</h3>
+                    <table class="property-table" id="propertyTable">
+                        <thead>
+                            <tr>
+                                <th>Attribute</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="propertyTableBody">
+                            <!-- Filled by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Data Source: Smarty US Enrichment API (Property Data Only) • Section 8 rents calculated using 0.5% rule estimation</p>
+            <p><small>Note: GEO API calls are skipped as per requirements</small></p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        
+        // DOM Elements
+        const addressInput = document.getElementById('addressInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loadingDiv = document.getElementById('loading');
+        const errorContainer = document.getElementById('errorContainer');
+        const warningContainer = document.getElementById('warningContainer');
+        const propertyDataDiv = document.getElementById('propertyData');
+        const addressHeader = document.getElementById('addressHeader');
+        const currentAddressSpan = document.getElementById('currentAddress');
+        const section8Grid = document.getElementById('section8Grid');
+        const section8Source = document.getElementById('section8Source');
+        const propertyTableBody = document.getElementById('propertyTableBody');
+        const errorList = document.getElementById('errorList');
+        const warningList = document.getElementById('warningList');
+
+        // Search button click handler
+        searchBtn.addEventListener('click', () => {
+            const address = addressInput.value.trim();
+            if (address) {
+                fetchPropertyData(address);
+            } else {
+                showError('Please enter an address');
+            }
+        });
+
+        // Enter key handler
+        addressInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+
+        // Fetch property data
+        async function fetchPropertyData(address) {
+            // Show loading state
+            showLoading(true);
+            clearUI();
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/property?address=${encodeURIComponent(address)}`);
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || `HTTP Error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayPropertyData(data);
+                
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display property data
+        function displayPropertyData(data) {
+            // Show address header
+            addressHeader.style.display = 'block';
+            currentAddressSpan.textContent = data.address;
+            
+            // Display errors if any
+            if (data.errors && data.errors.length > 0) {
+                errorContainer.style.display = 'block';
+                errorList.innerHTML = '';
+                data.errors.forEach(error => {
+                    const li = document.createElement('li');
+                    li.textContent = error;
+                    errorList.appendChild(li);
+                });
+            }
+            
+            // Display warnings if any
+            if (data.warnings && data.warnings.length > 0) {
+                warningContainer.style.display = 'block';
+                warningList.innerHTML = '';
+                data.warnings.forEach(warning => {
+                    const li = document.createElement('li');
+                    li.textContent = warning;
+                    warningList.appendChild(li);
+                });
+            }
+            
+            // Display Section 8 rents
+            if (data.section8) {
+                displaySection8Rents(data.section8);
+            }
+            
+            // Display property info
+            if (data.property_info) {
+                displayPropertyInfo(data.property_info);
+            }
+            
+            // Show property data
+            propertyDataDiv.style.display = 'block';
+            
+            // Update success indicator
+            if (data.success) {
+                console.log('Successfully fetched property data');
+            }
+        }
+
+        // Display Section 8 rents
+        function displaySection8Rents(rents) {
+            section8Grid.innerHTML = '';
+            
+            const rentTypes = [
+                { key: 'studio', label: 'Studio' },
+                { key: '1_bedroom', label: '1 Bedroom' },
+                { key: '2_bedrooms', label: '2 Bedrooms' },
+                { key: '3_bedrooms', label: '3 Bedrooms' }
+            ];
+            
+            rentTypes.forEach(type => {
+                const rentCard = document.createElement('div');
+                rentCard.className = 'rent-card';
+                
+                const rentValue = rents[type.key] || 'Data Unavailable';
+                
+                rentCard.innerHTML = `
+                    <div class="rent-type">${type.label}</div>
+                    <div class="rent-amount">${rentValue}</div>
+                `;
+                
+                section8Grid.appendChild(rentCard);
+            });
+            
+            // Display source
+            if (rents.source) {
+                section8Source.textContent = `Source: ${rents.source}`;
+            }
+        }
+
+        // Display property information
+        function displayPropertyInfo(propertyInfo) {
+            propertyTableBody.innerHTML = '';
+            
+            const properties = [
+                { key: 'bedrooms', label: 'Bedrooms' },
+                { key: 'bath', label: 'Bath' },
+                { key: 'property_apn', label: 'Property APN' },
+                { key: 'year_built', label: 'Year Built' },
+                { key: 'property_square_feet', label: 'Property Square Feet' },
+                { key: 'building_square_feet', label: 'Building Square Feet' },
+                { key: 'assessed_value', label: 'Assessed Value' },
+                { key: 'market_value', label: 'Market Value' },
+                { key: 'tax_amount', label: 'Tax Amount' },
+                { key: 'last_sale', label: 'Last Sale' },
+                { key: 'tax_rate_code', label: 'Tax Rate Code' },
+                { key: 'fireplace', label: 'Fireplace' }
+            ];
+            
+            properties.forEach(prop => {
+                const value = propertyInfo[prop.key] || 'N/A';
+                const hasError = value === 'N/A' || value === '-';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${prop.label}</strong></td>
+                    <td>
+                        <span class="data-value ${hasError ? 'error-value' : ''}">${value}</span>
+                        ${hasError ? '<div class="error-badge">Data not available</div>' : ''}
+                    </td>
+                `;
+                propertyTableBody.appendChild(row);
+            });
+        }
+
+        // Show loading state
+        function showLoading(show) {
+            loadingDiv.style.display = show ? 'block' : 'none';
+            searchBtn.disabled = show;
+        }
+
+        // Show error message
+        function showError(message) {
+            errorContainer.style.display = 'block';
+            errorList.innerHTML = `<li>${message}</li>`;
+        }
+
+        // Clear UI
+        function clearUI() {
+            errorContainer.style.display = 'none';
+            warningContainer.style.display = 'none';
+            propertyDataDiv.style.display = 'none';
+            addressHeader.style.display = 'none';
+            section8Grid.innerHTML = '';
+            propertyTableBody.innerHTML = '';
+        }
+
+        // Load example on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchPropertyData('205 N Sherman Ave, Manderson, WY 82432');
+        });
+    </script>
+</body>
+</html>

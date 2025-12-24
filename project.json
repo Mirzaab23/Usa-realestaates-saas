@@ -1,0 +1,5 @@
+# This file tells Vercel to use the frontend directory as the root for deployment
+# Place this file in the root of your project
+{
+  "rootDirectory": "frontend"
+}
