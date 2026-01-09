@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Market Data Dashboard</title>
+<link rel="stylesheet" href="index.css">
+
+
+<style>
+.container { max-width: 1200px; margin: auto; padding: 20px; }
+.header { display: flex; justify-content: space-between; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 16px; }
+h1 { color: var(--accent); }
+input { padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+    <h1>Market Data</h1>
+    <button onclick="toggleTheme()">Toggle Theme</button>
+</div>
+
+<div style="margin: 20px 0;">
+    <input id="zipInput" placeholder="Enter ZIP" value="">
+    <button onclick="loadMarket()">Search</button>
+</div>
+
+<div id="status"></div>
+
+<div class="grid" id="summaryGrid"></div>
+
+<div style="margin-top: 30px;">
+    <button onclick="goToListings()">View Listings</button>
+</div>
+
+</div>
+
+<script>
+const API = "http://localhost:8000/api/market";
+
+async function loadMarket() {
+    const zip = document.getElementById("zipInput").value;
+    const status = document.getElementById("status");
+    const grid = document.getElementById("summaryGrid");
+
+    status.innerHTML = "Loading...";
+    grid.innerHTML = "";
+
+    try {
+        const res = await fetch(`${API}?zip_code=${zip}`);
+        const data = await res.json();
+
+        if (!data.success) {
+            status.innerHTML = "No data found.";
+            return;
+        }
+
+        status.innerHTML = "";
+
+        Object.entries(data.summary).forEach(([k, v]) => {
+            const div = document.createElement("div");
+            div.className = "card";
+            div.innerHTML = `<strong>${k.replaceAll("_"," ")}</strong><br>${v ?? "N/A"}`;
+            grid.appendChild(div);
+        });
+
+    } catch (err) {
+        status.innerHTML = "Error loading data.";
+    }
+}
+
+function goToListings() {
+    const zip = document.getElementById("zipInput").value;
+    window.location.href = `listings.html?zip=${zip}&type=sale&page=1`;
+}
+
+loadMarket();
+
+function goToListings() {
+    const zip = document.getElementById("zipInput").value;
+    window.location.href = `listings.html?zip=${zip}&type=sale&page=1`;
+}
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+}
+
+(function initTheme(){
+    const saved = localStorage.getItem("theme") || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+})();
+
+</script>
+
+</body>
+</html>

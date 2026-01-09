@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Listing Details</title>
+<link rel="stylesheet" href="index.css">
+<style>
+body { font-family: sans-serif; background: var(--bg); color: var(--text); }
+.container { max-width: 1100px; margin: auto; padding: 20px; }
+
+.tabs { display: flex; gap: 10px; border-bottom: 1px solid #ccc; margin-bottom: 20px; }
+.tab { padding: 10px 16px; cursor: pointer; }
+.tab.active { border-bottom: 3px solid #3b82f6; font-weight: bold; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 12px; }
+.card { background: #f3f4f6; padding: 12px; border-radius: 10px;color: #000000; }
+
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1 id="address"></h1>
+
+<div class="tabs">
+  <div class="tab active" onclick="openTab('overview')">Overview</div>
+  <div class="tab" onclick="openTab('listing')">Listing</div>
+  <div class="tab" onclick="openTab('property')">Property</div>
+  <div class="tab" onclick="openTab('features')">Features</div>
+  <div class="tab" onclick="openTab('taxes')">Taxes</div>
+  <div class="tab" onclick="openTab('owner')">Owner</div>
+  <div class="tab" onclick="openTab('history')">History</div>
+</div>
+
+<div id="overview" class="section active"></div>
+<div id="listing" class="section"></div>
+<div id="property" class="section"></div>
+<div id="features" class="section"></div>
+<div id="taxes" class="section"></div>
+<div id="owner" class="section"></div>
+<div id="history" class="section"></div>
+
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+const type = params.get("type") || "sale";
+
+async function loadListing() {
+  const res = await fetch(`http://localhost:8000/api/listing/${id}?type=${type}`);
+  const json = await res.json();
+
+  if (!json.success) return;
+
+  const d = json.data;
+
+  document.getElementById("address").innerText = d.formattedAddress;
+
+  renderOverview(d);
+  renderListing(d);
+  renderProperty(d);
+  renderFeatures(d);
+  renderTaxes(d);
+  renderOwner(d);
+  renderHistory(d.history);
+}
+
+function renderOverview(d) {
+  document.getElementById("overview").innerHTML = `
+    <div class="grid">
+      <div class="card"><strong>Status:</strong> ${d.status}</div>
+      <div class="card"><strong>Price:</strong> $${d.price?.toLocaleString()}</div>
+      <div class="card"><strong>Type:</strong> ${d.listingType}</div>
+      <div class="card"><strong>Beds:</strong> ${d.bedrooms}</div>
+      <div class="card"><strong>Baths:</strong> ${d.bathrooms}</div>
+      <div class="card"><strong>Sqft:</strong> ${d.squareFootage}</div>
+    </div>
+  `;
+}
+
+function renderListing(d) {
+  document.getElementById("listing").innerHTML = `
+    <table>
+      ${row("MLS", d.mlsName + " #" + d.mlsNumber)}
+      ${row("Days on Market", d.daysOnMarket)}
+      ${row("Listed Date", formatDate(d.listedDate))}
+      ${row("Last Seen", formatDate(d.lastSeenDate))}
+      ${row("Agent", d.listingAgent?.name)}
+      ${row("Office", d.listingOffice?.name)}
+    </table>
+  `;
+}
+
+function renderProperty(d) {
+  document.getElementById("property").innerHTML = `
+    <table>
+      ${Object.entries(d).map(([k,v]) => {
+        if (typeof v === "object") return "";
+        return row(k, v);
+      }).join("")}
+    </table>
+  `;
+}
+
+function renderFeatures(d) {
+  if (!d.features) return;
+  document.getElementById("features").innerHTML = `
+    <table>
+      ${Object.entries(d.features).map(([k,v]) => row(k, v)).join("")}
+    </table>
+  `;
+}
+
+function renderTaxes(d) {
+  let html = "";
+  if (d.taxAssessments) {
+    html += "<h3>Tax Assessments</h3><table>";
+    for (const y in d.taxAssessments) {
+      html += row(y, JSON.stringify(d.taxAssessments[y]));
+    }
+    html += "</table>";
+  }
+
+  if (d.propertyTaxes) {
+    html += "<h3>Property Taxes</h3><table>";
+    for (const y in d.propertyTaxes) {
+      html += row(y, JSON.stringify(d.propertyTaxes[y]));
+    }
+    html += "</table>";
+  }
+
+  document.getElementById("taxes").innerHTML = html;
+}
+
+function renderOwner(d) {
+  if (!d.owner) return;
+  document.getElementById("owner").innerHTML = `
+    <table>
+      ${row("Name", d.owner.names?.join(", "))}
+      ${row("Type", d.owner.type)}
+      ${row("Mailing Address", d.owner.mailingAddress?.formattedAddress)}
+    </table>
+  `;
+}
+
+function renderHistory(h) {
+  if (!h) return;
+  let html = "<table><tr><th>Date</th><th>Event</th><th>Price</th></tr>";
+  for (const date in h) {
+    html += `
+      <tr>
+        <td>${date}</td>
+        <td>${h[date].event}</td>
+        <td>$${h[date].price?.toLocaleString()}</td>
+      </tr>
+    `;
+  }
+  html += "</table>";
+  document.getElementById("history").innerHTML = html;
+}
+
+function row(k,v) {
+  return `<tr><th>${k}</th><td>${v ?? "N/A"}</td></tr>`;
+}
+
+function formatDate(d) {
+  if (!d) return "N/A";
+  return new Date(d).toLocaleDateString();
+}
+
+function openTab(tab) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+
+  document.querySelector(`[onclick="openTab('${tab}')"]`).classList.add("active");
+  document.getElementById(tab).classList.add("active");
+}
+
+loadListing();
+
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+}
+
+(function initTheme(){
+    const saved = localStorage.getItem("theme") || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+})();
+
+
+</script>
+</body>
+</html>

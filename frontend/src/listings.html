@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Listings</title>
+
+<link rel="stylesheet" href="index.css">
+
+
+<style>
+.container { max-width: 1200px; margin: auto; padding: 20px; }
+.header { display: flex; justify-content: space-between; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(320px,1fr)); gap: 16px; margin-top: 20px; }
+
+.card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.1);
+    cursor: pointer;
+    transition: transform .2s;
+}
+.card:hover { transform: translateY(-2px); }
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-right: 5px;
+}
+.badge.active { background: #16a34a; color: white; }
+.badge.removed { background: #dc2626; color: white; }
+
+.meta { color: var(--muted); font-size: 13px; }
+
+.controls { display: flex; gap: 10px; margin-top: 10px; }
+
+.pagination { margin-top: 20px; display: flex; gap: 10px; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+    <h1>Listings</h1>
+    <button onclick="toggleTheme()">Toggle Theme</button>
+</div>
+
+<div class="controls">
+    <button onclick="switchType('sale')">Sale</button>
+    <button onclick="switchType('rental')">Rental</button>
+</div>
+
+<div id="status"></div>
+
+<div class="grid" id="listingsGrid"></div>
+
+<div class="pagination">
+    <button onclick="prevPage()">Prev</button>
+    <button onclick="nextPage()">Next</button>
+</div>
+
+</div>
+
+<script>
+const API = "http://localhost:8000/api/listings";
+const params = new URLSearchParams(window.location.search);
+
+let zip = params.get("zip");
+let type = params.get("type") || "sale";
+let page = parseInt(params.get("page") || "1");
+let limit = 100;
+
+async function loadListings() {
+    const offset = (page - 1) * limit;
+    const grid = document.getElementById("listingsGrid");
+    const status = document.getElementById("status");
+
+    grid.innerHTML = "";
+    status.innerHTML = "Loading...";
+
+    try {
+        const res = await fetch(`${API}?zip_code=${zip}&listing_type=${type}&limit=${limit}&offset=${offset}`);
+        const data = await res.json();
+
+        if (!data.success) {
+            status.innerHTML = "No listings found.";
+            return;
+        }
+
+        status.innerHTML = "";
+
+        data.listings.forEach(l => {
+            const div = document.createElement("div");
+            div.className = "card";
+            div.onclick = () => openListing(l.id);
+
+            const statusClass = l.status === "Active" ? "active" : "removed";
+
+            div.innerHTML = `
+                <h3>${l.formattedAddress}</h3>
+
+                <div>
+                    <span class="badge ${statusClass}">${l.status}</span>
+                    <span class="badge">${l.listingType}</span>
+                </div>
+
+                <p><strong>$${l.price?.toLocaleString()}</strong></p>
+
+                <p class="meta">
+                    ${l.bedrooms} bd • ${l.bathrooms} ba • ${l.squareFootage} sqft
+                </p>
+
+                <p class="meta">
+                    Days on market: ${l.daysOnMarket}
+                </p>
+
+                <p class="meta">
+                    MLS: ${l.mlsName || "N/A"} #${l.mlsNumber || ""}
+                </p>
+
+                <p class="meta">
+                    Agent: ${l.listingAgent?.name || "N/A"}
+                </p>
+
+                <p class="meta">
+                    Office: ${l.listingOffice?.name || "N/A"}
+                </p>
+
+                <p class="meta">
+                    Listed: ${formatDate(l.listedDate)}
+                </p>
+
+                <p class="meta">
+                    Last seen: ${formatDate(l.lastSeenDate)}
+                </p>
+            `;
+
+            grid.appendChild(div);
+        });
+
+    } catch (err) {
+        status.innerHTML = "Error loading listings.";
+    }
+}
+
+function openListing(id) {
+    window.location.href = `listingdetail.html?id=${id}&type=${type}`;
+}
+
+function switchType(t) {
+    window.location.href = `listings.html?zip=${zip}&type=${t}&page=1`;
+}
+
+function nextPage() {
+    page++;
+    loadListings();
+}
+
+function prevPage() {
+    if (page > 1) page--;
+    loadListings();
+}
+
+function formatDate(d) {
+    if (!d) return "N/A";
+    return new Date(d).toLocaleDateString();
+}
+
+loadListings();
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+}
+
+(function initTheme(){
+    const saved = localStorage.getItem("theme") || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+})();
+
+
+</script>
+
+</body>
+</html>
